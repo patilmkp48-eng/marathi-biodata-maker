@@ -425,8 +425,8 @@ export const SAMPLE_BRIDE_BIODATA: BiodataInfo = {
   mamaName: 'श्री. प्रकाशराव पाटील (रा. कोल्हापूर)',
   nativePlace: 'कराड, जि. सातारा',
 
-  address: '',
-  phone: '',
+  address: 'फ्लॅट नं. XXX, XXX अपार्टमेंट, कोथरूड, पुणे - ४११०XX',
+  phone: '+९१ ९८XX XX XXXX / +९१ ९४XX XX XXXX',
   email: '',
   expectations: 'उच्चशिक्षित, समजूतदार, निर्व्यसनी व सुसंस्कृत कुटुंबातील सुयोग्य वर.',
 
@@ -483,8 +483,8 @@ export const SAMPLE_GROOM_BIODATA: BiodataInfo = {
   mamaName: 'श्री. दिलीपराव जाधव (रा. निफाड, नाशिक)',
   nativePlace: 'दिंडोरी, जि. नाशिक',
 
-  address: '',
-  phone: '',
+  address: '“XXX” बंगला, XXX रोड, नाशिक - ४२२०XX',
+  phone: '+९१ ९७XX XX XXXX / +९१ ९८XX XX XXXX',
   email: '',
   expectations: 'सुशिक्षित, मनमिळावू, कुटुंबवत्सल आणि नोकरी/करिअरला प्राधान्य देणारी सुयोग्य वधू.',
 
