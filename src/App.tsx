@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Download,
   Edit3,
@@ -22,6 +22,10 @@ import {
   MobileDesignsView,
   TemplatePickerStrip,
 } from './components/DesignPanel';
+import {
+  RewardedDownloadModal,
+  type RewardedExportKind,
+} from './components/RewardedDownloadModal';
 import {
   DEFAULT_DESIGN_CONFIG,
   EMPTY_BIODATA,
@@ -69,6 +73,7 @@ export function App() {
   const [mobileTab, setMobileTab] = useState<'edit' | 'designs' | 'preview'>('edit');
   const [showExportSheet, setShowExportSheet] = useState(false);
   const [showSampleSheet, setShowSampleSheet] = useState(false);
+  const [rewardedKind, setRewardedKind] = useState<RewardedExportKind | null>(null);
 
   const [zoomOffset, setZoomOffset] = useState<number>(0);
   const [autoScale, setAutoScale] = useState<number>(0.68);
@@ -156,52 +161,42 @@ export function App() {
     showToast('सर्व माहिती रिकामी केली आहे.');
   };
 
-  const handleExportPdf = async () => {
-    if (!exportSheetRef.current || exportingType) return;
-    setExportingType('pdf');
-    try {
-      await exportBiodataAsPdf(exportSheetRef.current, biodata.fullName);
-      setShowExportSheet(false);
-      showToast('PDF यशस्वीरित्या डाउनलोड झाली!');
-    } catch (err) {
-      console.error(err);
-      showToast('PDF तयार करताना अडचण आली. कृपया "प्रिंट / Save PDF" वापरा.');
-    } finally {
-      setExportingType(null);
-    }
+  const requestRewardedExport = (kind: RewardedExportKind) => {
+    setShowExportSheet(false);
+    setRewardedKind(kind);
   };
 
-  const handleExportPng = async () => {
-    if (!exportSheetRef.current || exportingType) return;
-    setExportingType('png');
-    try {
-      await exportBiodataAsPng(exportSheetRef.current, biodata.fullName);
-      setShowExportSheet(false);
-      showToast('HD इमेज (PNG) डाउनलोड झाली!');
-    } catch (err) {
-      console.error(err);
-      showToast('इमेज तयार करताना अडचण आली.');
-    } finally {
-      setExportingType(null);
-    }
-  };
-
-  const handleShareImage = async () => {
-    if (!exportSheetRef.current || exportingType) return;
-    setExportingType('share');
-    try {
-      const outcome = await shareBiodataImage(exportSheetRef.current, biodata.fullName);
-      setShowExportSheet(false);
-      if (outcome === 'downloaded') {
-        showToast('HD इमेज (PNG) सेव्ह झाली — आता WhatsApp वर पाठवा!');
+  const executeRewardedExport = useCallback(
+    async (kind: RewardedExportKind) => {
+      if (!exportSheetRef.current || exportingType) return;
+      setExportingType(kind);
+      try {
+        if (kind === 'pdf') {
+          await exportBiodataAsPdf(exportSheetRef.current, biodata.fullName);
+          showToast('PDF यशस्वीरित्या डाउनलोड झाली!');
+        } else if (kind === 'png') {
+          await exportBiodataAsPng(exportSheetRef.current, biodata.fullName);
+          showToast('HD इमेज (PNG) डाउनलोड झाली!');
+        } else {
+          const outcome = await shareBiodataImage(exportSheetRef.current, biodata.fullName);
+          setRewardedKind(null);
+          if (outcome === 'downloaded') {
+            showToast('HD इमेज (PNG) सेव्ह झाली — आता WhatsApp वर पाठवा!');
+          }
+        }
+      } catch (err) {
+        console.error(err);
+        showToast(
+          kind === 'pdf'
+            ? 'PDF तयार करताना अडचण आली. कृपया "प्रिंट / Save PDF" वापरा.'
+            : 'फाईल्स तयार करताना अडचण आली.'
+        );
+      } finally {
+        setExportingType(null);
       }
-    } catch (err) {
-      console.error(err);
-      showToast('शेअर करताना अडचण आली.');
-    } finally {
-      setExportingType(null);
-    }
-  };
+    },
+    [biodata.fullName, exportingType]
+  );
 
   const activeTemplateMeta = TEMPLATES.find((t) => t.id === design.templateId) ?? TEMPLATES[0];
   const effectiveScale = Math.min(1.05, Math.max(0.32, autoScale + zoomOffset));
@@ -292,7 +287,7 @@ export function App() {
 
             <button
               type="button"
-              onClick={handleExportPng}
+              onClick={() => requestRewardedExport('png')}
               disabled={exportingType !== null}
               className="inline-flex items-center gap-1.5 rounded-lg border border-amber-700 bg-amber-50 hover:bg-amber-100 text-amber-900 px-3 py-1.5 text-xs font-bold transition disabled:opacity-60"
             >
@@ -302,7 +297,7 @@ export function App() {
 
             <button
               type="button"
-              onClick={handleExportPdf}
+              onClick={() => requestRewardedExport('pdf')}
               disabled={exportingType !== null}
               className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-red-800 to-amber-700 hover:from-red-900 hover:to-amber-800 text-white px-3.5 py-1.5 text-xs font-bold shadow-sm transition disabled:opacity-60"
             >
@@ -623,7 +618,7 @@ export function App() {
             <div className="flex flex-col gap-2.5 pb-2">
               <button
                 type="button"
-                onClick={handleShareImage}
+                onClick={() => requestRewardedExport('share')}
                 disabled={exportingType !== null}
                 className="w-full flex items-center justify-between rounded-2xl bg-gradient-to-r from-emerald-700 to-teal-700 text-white px-4 py-3.5 text-left shadow-sm active:scale-[0.99] transition disabled:opacity-60"
               >
@@ -640,7 +635,7 @@ export function App() {
 
               <button
                 type="button"
-                onClick={handleExportPdf}
+                onClick={() => requestRewardedExport('pdf')}
                 disabled={exportingType !== null}
                 className="w-full flex items-center justify-between rounded-2xl bg-gradient-to-r from-red-800 to-amber-700 text-white px-4 py-3.5 text-left shadow-sm active:scale-[0.99] transition disabled:opacity-60"
               >
@@ -657,7 +652,7 @@ export function App() {
 
               <button
                 type="button"
-                onClick={handleExportPng}
+                onClick={() => requestRewardedExport('png')}
                 disabled={exportingType !== null}
                 className="w-full flex items-center justify-between rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-left active:scale-[0.99] transition disabled:opacity-60"
               >
@@ -687,6 +682,17 @@ export function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Rewarded Ad Download Modal */}
+      {rewardedKind && (
+        <RewardedDownloadModal
+          key={rewardedKind}
+          kind={rewardedKind}
+          isExporting={exportingType !== null}
+          onClose={() => setRewardedKind(null)}
+          onExecuteExport={executeRewardedExport}
+        />
       )}
 
       {/* Offscreen full-size unscaled A4 render used strictly for crisp PNG / PDF export */}
